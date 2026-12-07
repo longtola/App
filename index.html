@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ឡានអូស ឡានស្ទូច ២៤ម៉ោង • Cambodia Rescue Dispatch</title>
+
+  <!-- Modern Khmer & Latin Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- OpenStreetMap via Leaflet 1.9.4 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --primary: #f59e0b;
+      --primary-dark: #d97706;
+      --primary-soft: #fffbeb;
+      --danger: #ef4444;
+      --danger-dark: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #10b981;
+      --success-dark: #059669;
+      --success-soft: #ecfdf5;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --navy: #0b1120;
+      --navy-soft: #1e293b;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --shadow-lg: 0 -10px 30px rgba(11, 17, 32, 0.14);
+      --shadow-float: 0 8px 24px rgba(11, 17, 32, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Kantumruy Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: #e5e7eb;
+      color: var(--text);
+    }
+
+    /* Fullscreen Map Layer */
+    #osmMap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Floating Top Bar */
+    .top-bar {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      z-index: 800;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .top-card {
+      pointer-events: auto;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fff;
+      border-radius: 18px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow-float);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+    }
+
+    .brand-text h1 {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-text small {
+      font-size: 11px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+
+    .osm-pill {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      white-space: nowrap;
+    }
+
+    /* Segmented Role Switcher */
+    .role-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .role-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .role-btn.active {
+      background: var(--primary);
+      color: #0b1120;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+    }
+
+    .alert-badge {
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+    }
+    .alert-badge.show { display: inline-flex; }
+
+    /* Floating Live Trip Banner over Map */
+    .floating-eta {
+      pointer-events: auto;
+      align-self: center;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 999px;
+      padding: 6px 14px;
+      box-shadow: var(--shadow-float);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .floating-eta .eta-sep { color: #cbd5e1; }
+    .floating-eta .eta-accent { color: var(--danger); }
+
+    /* Floating Map Action Buttons */
+    .map-fab-stack {
+      position: fixed;
+      right: 12px;
+      top: 150px;
+      z-index: 750;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .map-fab {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--navy);
+      transition: transform 0.15s ease;
+    }
+    .map-fab:active { transform: scale(0.92); }
+    .map-fab.chat-fab {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.36);
+    }
+
+    .fab-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #fff;
+    }
+    .fab-badge.show { display: flex; }
+
+    /* Bottom Sheet (Mobile) / Floating Sidebar (Desktop) */
+    .sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 850;
+      background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      box-shadow: var(--shadow-lg);
+      max-height: 54dvh;
+      display: flex;
+      flex-direction: column;
+      transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .sheet.collapsed { max-height: 88px; }
+
+    .sheet-handle-area {
+      padding: 10px 16px 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      flex-shrink: 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .handle-pill-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .handle-pill {
+      width: 40px;
+      height: 4.5px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+
+    .handle-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .sheet-toggle-btn {
+      border: none;
+      background: #f1f5f9;
+      color: var(--navy);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .sheet-body {
+      padding: 12px 16px 18px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Desktop Layout */
+    @media (min-width: 900px) {
+      .top-bar {
+        left: 16px;
+        right: auto;
+        width: 400px;
+      }
+      .sheet {
+        top: 138px;
+        left: 16px;
+        right: auto;
+        bottom: 16px;
+        width: 400px;
+        max-height: none !important;
+        border-radius: 22px;
+        box-shadow: var(--shadow-float);
+      }
+      .sheet-handle-area { display: none; }
+      .map-fab-stack { top: 16px; right: 16px; }
+      .floating-eta {
+        position: fixed;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+    }
+
+    /* Service Cards (No Price) */
+    .service-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .service-card {
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 10px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .service-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.16);
+    }
+
+    .service-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .service-icon {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .check-pill {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: transparent;
+      background: #fff;
+      transition: all 0.18s ease;
+    }
+    .service-card.selected .check-pill {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #0b1120;
+    }
+
+    .service-card strong {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .service-card span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Quick Issue Chips */
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    /* Inputs */
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .field input {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+      background: var(--surface-2);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .field input:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    /* Location Bar */
+    .loc-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 11px;
+    }
+    .loc-info { min-width: 0; }
+    .loc-info small {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .loc-info strong {
+      display: block;
+      font-size: 12.5px;
+      color: var(--navy);
+      font-family: 'Inter', monospace;
+    }
+
+    .mini-btn {
+      border: none;
+      background: var(--navy);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 8px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mini-btn:active { transform: scale(0.96); }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      position: relative;
+    }
+    .btn:active { transform: scale(0.98); opacity: 0.92; }
+
+    .btn-sos {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.34);
+    }
+    .btn-success {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
+    }
+    .btn-chat {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      box-shadow: 0 5px 15px rgba(37, 99, 235, 0.28);
+    }
+    .btn-navy {
+      background: var(--navy);
+      color: #fff;
+    }
+    .btn-soft {
+      background: #f1f5f9;
+      color: var(--navy);
+      border: 1px solid var(--border);
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Status & Tracking Cards */
+    .status-card {
+      border-radius: 16px;
+      padding: 13px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .status-card.tracking {
+      background: var(--success-soft);
+      border-color: #a7f3d0;
+    }
+    .status-card.incoming {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+    }
+
+    /* Progress Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .step {
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 10px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      border: 1px solid rgba(15, 23, 42, 0.06);
+    }
+    .step.done {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+    .step.current {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    /* Metrics Grid */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .metric {
+      background: #fff;
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      border: 1px solid rgba(15, 23, 42, 0.07);
+    }
+    .metric small {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .metric strong {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--navy);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .job-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .job-meta a {
+      color: var(--danger-dark);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .driver-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .driver-header h2 { font-size: 14px; font-weight: 700; }
+
+    .status-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      letter-spacing: 0.4px;
+    }
+    .status-pill.enroute { background: #dcfce7; color: #166534; }
+    .status-pill.arrived { background: #fef3c7; color: #92400e; }
+
+    .hidden { display: none !important; }
+
+    /* =========================================================
+       LIVE CHAT OVERLAY / DRAWER
+    ========================================================= */
+    .chat-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.48);
+      backdrop-filter: blur(4px);
+      z-index: 1500;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .chat-modal {
+      width: 100%;
+      max-width: 480px;
+      height: 78dvh;
+      background: #f8fafc;
+      border-radius: 24px 24px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+      padding-bottom: env(safe-area-inset-bottom);
+      animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (min-width: 900px) {
+      .chat-backdrop {
+        align-items: center;
+        justify-content: flex-end;
+        padding: 20px;
+      }
+      .chat-modal {
+        width: 400px;
+        height: 620px;
+        max-height: 88dvh;
+        border-radius: 22px;
+      }
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .chat-header {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .chat-peer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .chat-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      flex-shrink: 0;
+    }
+
+    .chat-peer h3 {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .chat-peer small {
+      font-size: 11px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chat-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+    }
+    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-row.theirs { align-self: flex-start; align-items: flex-start; }
+    .msg-row.system { align-self: center; align-items: center; max-width: 92%; }
+
+    .msg-sender {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 3px;
+      padding: 0 4px;
+    }
+
+    .msg-bubble {
+      padding: 10px 13px;
+      border-radius: 16px;
+      font-size: 13px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .msg-row.mine .msg-bubble {
+      background: var(--blue);
+      color: #fff;
+      border-bottom-right-radius: 5px;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+    }
+
+    .msg-row.theirs .msg-bubble {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 5px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+
+    .msg-row.system .msg-bubble {
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 11.5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      text-align: center;
+    }
+
+    .msg-loc-card {
+      margin-top: 6px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.16);
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .msg-row.theirs .msg-loc-card {
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .msg-time {
+      font-size: 10px;
+      color: #94a3b8;
+      margin-top: 3px;
+      padding: 0 4px;
+    }
+
+    .chat-quick-replies {
+      padding: 8px 12px 4px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .chat-quick-replies::-webkit-scrollbar { display: none; }
+
+    .quick-reply-btn {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--navy);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .quick-reply-btn:active { background: #e2e8f0; }
+
+    .chat-input-bar {
+      padding: 10px 12px 12px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .chat-icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 17px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .chat-input {
+      flex: 1;
+      padding: 10px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+      background: var(--surface-2);
+      color: var(--text);
+      outline: none;
+    }
+    .chat-input:focus {
+      border-color: var(--blue);
+      background: #fff;
+    }
+
+    .chat-send-btn {
+      width: 42px;
+      height: 40px;
+      border-radius: 12px;
+      border: none;
+      background: var(--blue);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .chat-send-btn:active { transform: scale(0.94); }
+
+    /* Custom Leaflet Markers */
+    .cust-pin-wrap {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cust-pin-pulse {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.35);
+      animation: radarPulse 1.6s ease-out infinite;
+    }
+    .cust-pin-core {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 3px solid #fff;
+      box-shadow: 0 3px 10px rgba(239, 68, 68, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: #fff;
+    }
+
+    @keyframes radarPulse {
+      0% { transform: scale(0.6); opacity: 0.9; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+
+    .truck-pin-core {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #0b1120;
+      border: 3px solid #f59e0b;
+      box-shadow: 0 6px 16px rgba(11, 17, 32, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+    }
+
+    .route-animated {
+      stroke-dasharray: 10, 10;
+      animation: dashFlow 1s linear infinite;
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -20; }
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 132px;
+      left: 50%;
+      transform: translate(-50%, -10px);
+      background: rgba(11, 17, 32, 0.95);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 2500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      max-width: 90%;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .leaflet-control-attribution {
+      font-size: 9px !important;
+      background: rgba(255, 255, 255, 0.75) !important;
+      border-radius: 6px 0 0 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Fullscreen OpenStreetMap -->
+  <div id="osmMap"></div>
+
+  <!-- Floating Top Header & Role Tabs -->
+  <div class="top-bar">
+    <div class="top-card">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="brand-logo">🚛</div>
+          <div class="brand-text">
+            <h1>ឡានអូស ឡានស្ទូច ២៤ម៉ោង</h1>
+            <small><span class="live-dot"></span> សេវាសង្គ្រោះរថយន្តកម្ពុជា</small>
+          </div>
+        </div>
+        <span class="osm-pill">🗺️ OSM Live</span>
+      </div>
+
+      <div class="role-switch">
+        <button id="tabCustomer" class="role-btn active" onclick="setRole('customer')">
+          👤 អតិថិជន <span id="custTabBadge" class="alert-badge">0</span>
+        </button>
+        <button id="tabDriver" class="role-btn" onclick="setRole('driver')">
+          🚚 តៃកុងឡាន <span id="driverTabBadge" class="alert-badge">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating Live ETA Pill -->
+    <div id="floatingEta" class="floating-eta hidden">
+      <span id="floatStatusIcon">🚚</span>
+      <span id="floatDist">0.0 km</span>
+      <span class="eta-sep">•</span>
+      <span id="floatEta" class="eta-accent">0 min</span>
+    </div>
+  </div>
+
+  <!-- Map Floating Action Buttons -->
+  <div class="map-fab-stack">
+    <button class="map-fab chat-fab" title="ជជែកផ្ទាល់ (Chat)" onclick="openChat()">
+      💬
+      <span id="chatFabBadge" class="fab-badge">0</span>
+    </button>
+    <button class="map-fab" title="ទីតាំង GPS របស់ខ្ញុំ" onclick="locateCustomerGPS()">🎯</button>
+    <button class="map-fab" title="មើលទាំងឡាន និងអតិថិជន" onclick="fitBothMarkers()">🗺️</button>
+    <button class="map-fab" title="Zoom In" onclick="osmMap && osmMap.zoomIn()">＋</button>
+    <button class="map-fab" title="Zoom Out" onclick="osmMap && osmMap.zoomOut()">－</button>
+  </div>
+
+  <!-- Bottom Sheet / Desktop Sidebar -->
+  <div id="bottomSheet" class="sheet">
+    <div class="sheet-handle-area" onclick="cycleSheetHeight()">
+      <div class="handle-pill-wrap">
+        <div class="handle-pill"></div>
+        <span class="handle-label">👆 ចុចលើផែនទីដើម្បីដាក់ទីតាំង (Tap map to move pin)</span>
+      </div>
+      <button id="sheetToggleBtn" class="sheet-toggle-btn" type="button">មើលផែនទី</button>
+    </div>
+
+    <div class="sheet-body">
+      <!-- CUSTOMER VIEW -->
+      <div id="customerPanel" style="display:flex; flex-direction:column; gap:11px;">
+        <div class="service-grid">
+          <div id="srvTow" class="service-card selected" onclick="selectService('tow')">
+            <div class="service-top">
+              <span class="service-icon">🚗</span>
+              <span class="check-pill">✓</span>
+            </div>
+            <strong>ឡានអូស (Tow Truck)</strong>
+            <span>ឡានខូច / ជួបគ្រោះថ្នាក់</span>
+          </div>
+
+          <div id="srvCrane" class="service-card" onclick="selectService('crane')">
+            <div class="service-top">
+              <span class="service-icon">🏗️</span>
+              <span class="check-pill">✓</span>
+            </div>
+            <strong>ឡានស្ទូច (Crane)</strong>
+            <span>ស្ទូចឡាន / សម្ភារៈធ្ងន់</span>
+          </div>
+        </div>
+
+        <!-- Quick Issue Presets -->
+        <div class="chip-row" id="issueChips">
+          <button class="chip active" type="button" onclick="pickIssue(this, 'ឡានខូចម៉ាស៊ីន')">🔧 ខូចម៉ាស៊ីន</button>
+          <button class="chip" type="button" onclick="pickIssue(this, 'បែកកង់ / គ្មានកង់សាគួរ')">🛞 បែកកង់</button>
+          <button class="chip" type="button" onclick="pickIssue(this, 'ឡានធ្លាក់ប្រឡាយ ត្រូវការស្ទូច')">🏗️ ធ្លាក់ប្រឡាយ</button>
+          <button class="chip" type="button" onclick="pickIssue(this, 'គ្រោះថ្នាក់ចរាចរណ៍')">🚨 គ្រោះថ្នាក់</button>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label>លេខទូរស័ព្ទ (Phone)</label>
+            <input id="custPhone" type="tel" value="012 889 900" placeholder="012 xxx xxx" />
+          </div>
+          <div class="field">
+            <label>បញ្ហា / ទីតាំងសម្គាល់</label>
+            <input id="custNote" type="text" value="ឡានខូចម៉ាស៊ីន" placeholder="ឧ. ផ្លូវជាតិលេខ១..." />
+          </div>
+        </div>
+
+        <div class="loc-bar">
+          <div class="loc-info">
+            <small>📍 ទីតាំង GPS ដែលបានដាក់ (Pinned Location)</small>
+            <strong id="custCoordsText">11.55640, 104.92820</strong>
+          </div>
+          <button class="mini-btn" type="button" onclick="locateCustomerGPS()">🎯 ចាប់ GPS</button>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnPing" class="btn btn-sos" type="button" onclick="sendSOSRequest()">
+            🆘 ហៅឡាន (Ping)
+          </button>
+          <button class="btn btn-chat" type="button" onclick="openChat()">
+            💬 ឆាតជាមួយក្រុមហ៊ុន <span id="custChatBtnBadge" class="alert-badge">0</span>
+          </button>
+        </div>
+
+        <!-- Active Customer Tracking Card (No Price) -->
+        <div id="custTrackingBox" class="status-card tracking hidden">
+          <div class="stepper">
+            <div id="step1" class="step done">1. បានផ្ញើ</div>
+            <div id="step2" class="step">2. កំពុងមក</div>
+            <div id="step3" class="step">3. មកដល់</div>
+          </div>
+
+          <div>
+            <strong id="custStatusTitle" style="font-size:13.5px; color:#065f46;">⏳ បានផ្ញើទីតាំងទៅក្រុមហ៊ុនហើយ!</strong>
+            <div id="custStatusSub" style="font-size:12px; color:#334155; margin-top:2px;">កំពុងរង់ចាំតៃកុងឡានទទួលសំណើ...</div>
+          </div>
+
+          <div class="metrics">
+            <div class="metric"><small>ចម្ងាយ</small><strong id="custDist">-- km</strong></div>
+            <div class="metric"><small>ពេលដល់ (ETA)</small><strong id="custEta">-- min</strong></div>
+            <div class="metric"><small>ល្បឿនឡាន</small><strong id="custSpeed">0 km/h</strong></div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-soft" style="padding:10px; font-size:12px;" type="button" onclick="sendSMSFallback()">💬 ផ្ញើ GPS តាម SMS</button>
+            <button class="btn btn-soft" style="padding:10px; font-size:12px; color:#dc2626;" type="button" onclick="cancelRequest()">✖ បោះបង់</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- DRIVER / DISPATCH VIEW -->
+      <div id="driverPanel" class="hidden" style="display:flex; flex-direction:column; gap:11px;">
+        <div class="driver-header">
+          <h2>📡 បន្ទប់ត្រួតពិនិត្យ / តៃកុងឡាន</h2>
+          <span id="driverStatusPill" class="status-pill">IDLE</span>
+        </div>
+
+        <div id="noJobBox" class="status-card">
+          <div style="font-size:12.5px; line-height:1.5; color:#475569;">
+            មិនទាន់មានអតិថិជនហៅសេវាទេ។ ចុចផ្ទាំង <strong>👤 អតិថិជន</strong> ហើយចុច <strong>🆘 ហៅឡាន (Ping)</strong> ដើម្បីសាកល្បង!
+          </div>
+          <button class="btn btn-chat" type="button" onclick="openChat()">
+            💬 ឆាតជាមួយអតិថិជន <span id="drvIdleChatBadge" class="alert-badge">0</span>
+          </button>
+        </div>
+
+        <div id="activeJobBox" class="status-card incoming hidden">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <strong style="color:#b91c1c; font-size:13.5px;">🚨 មានសំណើសង្គ្រោះថ្មី!</strong>
+            <a id="callCustLink" href="tel:012889900" class="mini-btn" style="background:#dc2626; text-decoration:none;">📞 តេទៅអតិថិជន</a>
+          </div>
+
+          <div id="jobDetails" class="job-meta"></div>
+
+          <div class="metrics">
+            <div class="metric"><small>ចម្ងាយនៅសល់</small><strong id="drvDist">-- km</strong></div>
+            <div class="metric"><small>ពេលដល់ (ETA)</small><strong id="drvEta">-- min</strong></div>
+            <div class="metric"><small>ល្បឿនឡាន</small><strong id="drvSpeed">0 km/h</strong></div>
+          </div>
+
+          <button id="btnSimTruck" class="btn btn-success" type="button" onclick="startTruckSimulation()">
+            ▶️ ទទួល &amp; បើកឡានសាកល្បង (Simulate Truck)
+          </button>
+
+          <button class="btn btn-chat" type="button" onclick="openChat()">
+            💬 ឆាតជាមួយអតិថិជន (Chat with Customer) <span id="drvActiveChatBadge" class="alert-badge">0</span>
+          </button>
+
+          <div class="btn-row">
+            <button id="btnRealGPS" class="btn btn-navy" style="padding:10px; font-size:12px;" type="button" onclick="toggleRealDriverGPS()">
+              📡 ប្រើ GPS ពិត
+            </button>
+            <button class="btn btn-soft" style="padding:10px; font-size:12px;" type="button" onclick="openExternalNav()">
+              🧭 បើកផែនទីនាំផ្លូវ
+            </button>
+          </div>
+        </div>
+
+        <div class="loc-bar">
+          <div class="loc-info">
+            <small>🚚 ទីតាំងឡានសេវាបច្ចុប្បន្ន (Truck GPS)</small>
+            <strong id="truckCoordsText">11.48330, 104.94600</strong>
+          </div>
+          <button class="mini-btn" style="background:#e2e8f0; color:#0f172a;" type="button" onclick="resetDemo()">🔄 Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE CHAT MODAL -->
+  <div id="chatBackdrop" class="chat-backdrop hidden" onclick="handleChatBackdropClick(event)">
+    <div class="chat-modal">
+      <div class="chat-header">
+        <div class="chat-peer">
+          <div id="chatAvatar" class="chat-avatar">🚚</div>
+          <div>
+            <h3 id="chatTitle">ជជែកជាមួយតៃកុងឡាន</h3>
+            <small><span class="live-dot"></span> <span id="chatSubtitle">តភ្ជាប់ផ្ទាល់ ២៤ម៉ោង</span></small>
+          </div>
+        </div>
+        <button class="chat-close" type="button" onclick="closeChat()">✕</button>
+      </div>
+
+      <div id="chatMessages" class="chat-messages"></div>
+
+      <div id="chatQuickReplies" class="chat-quick-replies"></div>
+
+      <form class="chat-input-bar" onsubmit="handleChatSubmit(event)">
+        <button class="chat-icon-btn" type="button" title="ផ្ញើទីតាំង GPS ចូលឆាត" onclick="sendLocationInChat()">📍</button>
+        <input id="chatInput" class="chat-input" type="text" placeholder="សរសេរសារនៅទីនេះ..." autocomplete="off" />
+        <button class="chat-send-btn" type="submit" title="ផ្ញើសារ">➤</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================
+    // 1. STATE & CROSS-TAB LIVE SYNC
+    // =========================================================
+    const STORAGE_KEY = 'kh_tow_osm_chat_v2';
+    let channel = null;
+    try {
+      if ('BroadcastChannel' in window) channel = new BroadcastChannel('kh_tow_osm_chat_channel_v2');
+    } catch (e) {}
+
+    function getTimeStr() {
+      const d = new Date();
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function createDefaultState() {
+      return {
+        customer: {
+          lat: 11.5564,
+          lng: 104.9282, // Phnom Penh
+          service: 'tow',
+          phone: '012 889 900',
+          note: 'ឡានខូចម៉ាស៊ីន',
+          active: false
+        },
+        truck: {
+          lat: 11.4833,
+          lng: 104.9460, // Ta Khmau Garage
+          status: 'idle', // idle | enroute | arrived
+          speedKmh: 0
+        },
+        chat: {
+          messages: [
+            {
+              id: 'sys-1',
+              sender: 'system',
+              text: 'សូមស្វាគមន៍! អតិថិជន និងតៃកុងឡានអាចជជែក និងផ្ញើទីតាំង GPS នៅទីនេះបាន។',
+              time: getTimeStr()
+            }
+          ],
+          unreadForCustomer: 0,
+          unreadForDriver: 0
+        }
+      };
+    }
+
+    let state = createDefaultState();
+    let currentRole = 'customer';
+    let sheetMode = 'mid';
+    let chatOpen = false;
+    let simTimer = null;
+    let driverWatchId = null;
+
+    // Leaflet OSM Objects
+    let osmMap = null;
+    let custMarker = null;
+    let truckMarker = null;
+    let routeShadow = null;
+    let routeLine = null;
+    let lastActiveIconState = null;
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.customer && parsed.truck && parsed.chat) {
+            state = parsed;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveAndBroadcast(broadcast = true) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (broadcast) {
+        try { if (channel) channel.postMessage(state); } catch (e) {}
+      }
+      renderUI();
+      updateMapMarkers();
+      if (chatOpen) renderChatMessages();
+    }
+
+    if (channel) {
+      channel.onmessage = (e) => {
+        state = e.data;
+        if (chatOpen) clearUnreadForCurrentRole(false);
+        renderUI();
+        updateMapMarkers();
+        if (chatOpen) renderChatMessages();
+      };
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        state = JSON.parse(e.newValue);
+        if (chatOpen) clearUnreadForCurrentRole(false);
+        renderUI();
+        updateMapMarkers();
+        if (chatOpen) renderChatMessages();
+      }
+    });
+
+    // =========================================================
+    // 2. GEO MATH & HELPERS
+    // =========================================================
+    function calcDistanceKm(lat1, lng1, lat2, lng2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // =========================================================
+    // 3. OPENSTREETMAP (LEAFLET ONLY)
+    // =========================================================
+    function initOSMMap() {
+      osmMap = L.map('osmMap', {
+        zoomControl: false,
+        tap: true
+      }).setView([11.522, 104.935], 12);
+
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(osmMap);
+
+      osmMap.on('click', (e) => {
+        setCustomerLocation(e.latlng.lat, e.latlng.lng);
+      });
+
+      updateMapMarkers();
+      fitBothMarkers();
+    }
+
+    function createCustomerIcon(isActive) {
+      return L.divIcon({
+        html: `
+          <div class="cust-pin-wrap">
+            ${isActive ? '<div class="cust-pin-pulse"></div>' : ''}
+            <div class="cust-pin-core">📍</div>
+          </div>
+        `,
+        className: '',
+        iconSize: [34, 34],
+        iconAnchor: [17, 17]
+      });
+    }
+
+    function createTruckIcon() {
+      return L.divIcon({
+        html: `<div class="truck-pin-core">🚚</div>`,
+        className: '',
+        iconSize: [42, 42],
+        iconAnchor: [21, 21]
+      });
+    }
+
+    function updateMapMarkers() {
+      if (!osmMap) return;
+      const cPos = [state.customer.lat, state.customer.lng];
+      const tPos = [state.truck.lat, state.truck.lng];
+
+      if (!custMarker) {
+        custMarker = L.marker(cPos, { icon: createCustomerIcon(state.customer.active), zIndexOffset: 500 }).addTo(osmMap);
+        lastActiveIconState = state.customer.active;
+      } else {
+        custMarker.setLatLng(cPos);
+        if (lastActiveIconState !== state.customer.active) {
+          custMarker.setIcon(createCustomerIcon(state.customer.active));
+          lastActiveIconState = state.customer.active;
+        }
+      }
+
+      if (!truckMarker) {
+        truckMarker = L.marker(tPos, { icon: createTruckIcon(), zIndexOffset: 600 }).addTo(osmMap);
+      } else {
+        truckMarker.setLatLng(tPos);
+      }
+
+      if (routeShadow) osmMap.removeLayer(routeShadow);
+      if (routeLine) osmMap.removeLayer(routeLine);
+
+      routeShadow = L.polyline([tPos, cPos], {
+        color: '#0b1120',
+        weight: 7,
+        opacity: 0.16,
+        lineCap: 'round'
+      }).addTo(osmMap);
+
+      routeLine = L.polyline([tPos, cPos], {
+        color: state.customer.active ? '#ef4444' : '#64748b',
+        weight: 4,
+        opacity: 0.92,
+        className: state.truck.status === 'enroute' ? 'route-animated' : '',
+        dashArray: '10, 10',
+        lineCap: 'round'
+      }).addTo(osmMap);
+    }
+
+    function fitBothMarkers() {
+      if (!osmMap) return;
+      const bounds = L.latLngBounds(
+        [state.customer.lat, state.customer.lng],
+        [state.truck.lat, state.truck.lng]
+      );
+      const isDesktop = window.innerWidth >= 900;
+      osmMap.fitBounds(bounds, {
+        paddingTopLeft: isDesktop ? [430, 80] : [40, 155],
+        paddingBottomRight: isDesktop ? [60, 60] : [40, sheetMode === 'collapsed' ? 110 : 320],
+        maxZoom: 15
+      });
+    }
+
+    function focusMapOnPoint(lat, lng) {
+      closeChat();
+      if (sheetMode !== 'collapsed' && window.innerWidth < 900) cycleSheetHeight();
+      osmMap.setView([lat, lng], 16, { animate: true });
+      showToast('📍 បានបង្ហាញទីតាំងលើផែនទី');
+    }
+
+    // =========================================================
+    // 4. LIVE CHAT FUNCTIONS (CUSTOMER <-> DRIVER)
+    // =========================================================
+    const QUICK_REPLIES = {
+      customer: [
+        'ខ្ញុំនៅក្បែរផ្លូវធំ',
+        'សូមមកលឿនបន្តិចបង',
+        'ខ្ញុំបើកភ្លើងសញ្ញាអាសន្នហើយ',
+        'ជិតដល់ឬនៅបង?'
+      ],
+      driver: [
+        'កំពុងចេញដំណើរហើយបង!',
+        'ជិតដល់ទីតាំងបងហើយ',
+        'សូមបើកភ្លើងសញ្ញាអាសន្នផងបង',
+        'ឡានដល់ហើយបង!'
+      ]
+    };
+
+    function clearUnreadForCurrentRole(shouldSave = true) {
+      let changed = false;
+      if (currentRole === 'customer' && state.chat.unreadForCustomer > 0) {
+        state.chat.unreadForCustomer = 0;
+        changed = true;
+      }
+      if (currentRole === 'driver' && state.chat.unreadForDriver > 0) {
+        state.chat.unreadForDriver = 0;
+        changed = true;
+      }
+      if (changed && shouldSave) saveAndBroadcast();
+    }
+
+    function openChat() {
+      chatOpen = true;
+      document.getElementById('chatBackdrop').classList.remove('hidden');
+      clearUnreadForCurrentRole(true);
+      renderChatHeaderAndQuickReplies();
+      renderChatMessages();
+    }
+
+    function closeChat() {
+      chatOpen = false;
+      document.getElementById('chatBackdrop').classList.add('hidden');
+    }
+
+    function handleChatBackdropClick(e) {
+      if (e.target.id === 'chatBackdrop') closeChat();
+    }
+
+    function renderChatHeaderAndQuickReplies() {
+      const avatar = document.getElementById('chatAvatar');
+      const title = document.getElementById('chatTitle');
+      const sub = document.getElementById('chatSubtitle');
+
+      if (currentRole === 'customer') {
+        avatar.textContent = '🚚';
+        title.textContent = 'ជជែកជាមួយតៃកុងឡាន / ក្រុមហ៊ុន';
+        sub.textContent = state.truck.status === 'enroute' ? 'តៃកុងឡានកំពុងធ្វើដំណើរមករកអ្នក' : 'តភ្ជាប់ផ្ទាល់ ២៤ម៉ោង';
+      } else {
+        avatar.textContent = '👤';
+        title.textContent = `ជជែកជាមួយអតិថិជន (${state.customer.phone})`;
+        sub.textContent = state.customer.note || 'អតិថិជនត្រូវការជំនួយ';
+      }
+
+      const qrBox = document.getElementById('chatQuickReplies');
+      const list = QUICK_REPLIES[currentRole] || [];
+      qrBox.innerHTML = list
+        .map((txt) => `<button type="button" class="quick-reply-btn" onclick="sendChatMessage('${escapeHtml(txt)}')">${escapeHtml(txt)}</button>`)
+        .join('');
+    }
+
+    function renderChatMessages() {
+      const box = document.getElementById('chatMessages');
+      const msgs = state.chat.messages || [];
+
+      box.innerHTML = msgs.map((m) => {
+        if (m.sender === 'system') {
+          return `
+            <div class="msg-row system">
+              <div class="msg-bubble">${escapeHtml(m.text)}</div>
+            </div>
+          `;
+        }
+        const isMine = m.sender === currentRole;
+        const senderLabel = m.sender === 'customer' ? '👤 អតិថិជន' : '🚚 តៃកុងឡាន';
+        const locHtml = m.location
+          ? `<div class="msg-loc-card" onclick="focusMapOnPoint(${m.location.lat}, ${m.location.lng})">
+               <span>📍 ${m.location.lat.toFixed(5)}, ${m.location.lng.toFixed(5)}</span>
+               <span>មើលផែនទី ↗</span>
+             </div>`
+          : '';
+
+        return `
+          <div class="msg-row ${isMine ? 'mine' : 'theirs'}">
+            ${!isMine ? `<div class="msg-sender">${senderLabel}</div>` : ''}
+            <div class="msg-bubble">
+              ${escapeHtml(m.text)}
+              ${locHtml}
+            </div>
+            <div class="msg-time">${escapeHtml(m.time || '')}</div>
+          </div>
+        `;
+      }).join('');
+
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChatMessage(text, locationObj = null) {
+      const clean = (text || '').trim();
+      if (!clean && !locationObj) return;
+
+      state.chat.messages.push({
+        id: 'm-' + Date.now() + '-' + Math.random().toString(16).slice(2, 6),
+        sender: currentRole,
+        text: clean,
+        location: locationObj,
+        time: getTimeStr()
+      });
+
+      if (currentRole === 'customer') {
+        state.chat.unreadForDriver += 1;
+      } else {
+        state.chat.unreadForCustomer += 1;
+      }
+
+      saveAndBroadcast();
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const txt = input.value.trim();
+      if (!txt) return;
+      input.value = '';
+      sendChatMessage(txt);
+    }
+
+    function sendLocationInChat() {
+      if (currentRole === 'customer') {
+        sendChatMessage('នេះជាទីតាំង GPS បច្ចុប្បន្នរបស់ខ្ញុំ', {
+          lat: state.customer.lat,
+          lng: state.customer.lng
+        });
+      } else {
+        sendChatMessage('នេះជាទីតាំងឡានសេវាបច្ចុប្បន្ន', {
+          lat: state.truck.lat,
+          lng: state.truck.lng
+        });
+      }
+    }
+
+    // =========================================================
+    // 5. BOTTOM SHEET & DISPATCH ACTIONS
+    // =========================================================
+    function cycleSheetHeight() {
+      const sheet = document.getElementById('bottomSheet');
+      const btn = document.getElementById('sheetToggleBtn');
+      if (sheetMode === 'mid') {
+        sheetMode = 'collapsed';
+        sheet.classList.add('collapsed');
+        btn.textContent = 'បើកផ្ទាំង';
+      } else {
+        sheetMode = 'mid';
+        sheet.classList.remove('collapsed');
+        btn.textContent = 'មើលផែនទី';
+      }
+      setTimeout(fitBothMarkers, 280);
+    }
+
+    function setRole(role) {
+      currentRole = role;
+      document.getElementById('tabCustomer').classList.toggle('active', role === 'customer');
+      document.getElementById('tabDriver').classList.toggle('active', role === 'driver');
+      document.getElementById('customerPanel').classList.toggle('hidden', role !== 'customer');
+      document.getElementById('driverPanel').classList.toggle('hidden', role !== 'driver');
+
+      if (sheetMode === 'collapsed') cycleSheetHeight();
+      if (chatOpen) {
+        clearUnreadForCurrentRole(true);
+        renderChatHeaderAndQuickReplies();
+        renderChatMessages();
+      }
+      renderUI();
+    }
+
+    function selectService(type) {
+      state.customer.service = type;
+      saveAndBroadcast();
+    }
+
+    function pickIssue(btnEl, text) {
+      document.querySelectorAll('#issueChips .chip').forEach(c => c.classList.remove('active'));
+      btnEl.classList.add('active');
+      document.getElementById('custNote').value = text;
+      state.customer.note = text;
+      if (text.includes('ស្ទូច')) state.customer.service = 'crane';
+      saveAndBroadcast();
+    }
+
+    function setCustomerLocation(lat, lng) {
+      state.customer.lat = Number(lat.toFixed(6));
+      state.customer.lng = Number(lng.toFixed(6));
+      saveAndBroadcast();
+      showToast('📍 បានកំណត់ទីតាំងថ្មីលើផែនទី!');
+    }
+
+    function locateCustomerGPS() {
+      if (!navigator.geolocation) return showToast('⚠️ ទូរស័ព្ទ/Browser មិនគាំទ្រ GPS');
+      showToast('🛰️ កំពុងចាប់ទីតាំង GPS...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setCustomerLocation(pos.coords.latitude, pos.coords.longitude);
+          osmMap.setView([pos.coords.latitude, pos.coords.longitude], 15, { animate: true });
+        },
+        () => showToast('⚠️ មិនអាចចាប់ GPS បាន — សូមចុចលើផែនទីជំនួស'),
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function sendSOSRequest() {
+      state.customer.phone = document.getElementById('custPhone').value.trim() || '012 889 900';
+      state.customer.note = document.getElementById('custNote').value.trim() || 'ត្រូវការជំនួយបន្ទាន់';
+      state.customer.active = true;
+      if (state.truck.status === 'arrived') state.truck.status = 'idle';
+
+      const srvLabel = state.customer.service === 'crane' ? 'ឡានស្ទូច' : 'ឡានអូស';
+      state.chat.messages.push({
+        id: 'sys-sos-' + Date.now(),
+        sender: 'system',
+        text: `🆘 អតិថិជនបានផ្ញើទីតាំងហៅ ${srvLabel} (${state.customer.note})`,
+        time: getTimeStr()
+      });
+      state.chat.unreadForDriver += 1;
+
+      saveAndBroadcast();
+      fitBothMarkers();
+      showToast('🆘 បានផ្ញើទីតាំង! ចុចផ្ទាំង 🚚 តៃកុងឡាន ដើម្បីទទួល ឬឆាត');
+    }
+
+    function cancelRequest() {
+      stopTruckSimulation();
+      state.customer.active = false;
+      state.truck.status = 'idle';
+      state.truck.speedKmh = 0;
+      saveAndBroadcast();
+      showToast('បានបោះបង់សំណើ');
+    }
+
+    function sendSMSFallback() {
+      const srv = state.customer.service === 'tow' ? 'Tow Truck (ឡានអូស)' : 'Crane (ឡានស្ទូច)';
+      const osmLink = `https://www.openstreetmap.org/?mlat=${state.customer.lat}&mlon=${state.customer.lng}#map=16/${state.customer.lat}/${state.customer.lng}`;
+      const body = `SOS ${srv}! GPS: ${state.customer.lat},${state.customer.lng} ${osmLink} Note: ${state.customer.note}`;
+      window.location.href = `sms:?body=${encodeURIComponent(body)}`;
+    }
+
+    function openExternalNav() {
+      const url = `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${state.truck.lat}%2C${state.truck.lng}%3B${state.customer.lat}%2C${state.customer.lng}`;
+      window.open(url, '_blank');
+    }
+
+    function startTruckSimulation() {
+      if (!state.customer.active) return;
+      stopTruckSimulation();
+      state.truck.status = 'enroute';
+      state.truck.speedKmh = 46;
+
+      state.chat.messages.push({
+        id: 'sys-go-' + Date.now(),
+        sender: 'system',
+        text: '🚚 តៃកុងឡានបានទទួលសំណើ ហើយកំពុងចេញដំណើរទៅរកអតិថិជន',
+        time: getTimeStr()
+      });
+      state.chat.unreadForCustomer += 1;
+
+      saveAndBroadcast();
+      fitBothMarkers();
+      showToast('🚚 ឡានកំពុងចេញដំណើរទៅរកអតិថិជន!');
+
+      let tick = 0;
+      simTimer = setInterval(() => {
+        tick++;
+        const dLat = state.customer.lat - state.truck.lat;
+        const dLng = state.customer.lng - state.truck.lng;
+        const dist = calcDistanceKm(state.truck.lat, state.truck.lng, state.customer.lat, state.customer.lng);
+
+        if (dist < 0.06) {
+          state.truck.lat = state.customer.lat;
+          state.truck.lng = state.customer.lng;
+          state.truck.status = 'arrived';
+          state.truck.speedKmh = 0;
+          state.chat.messages.push({
+            id: 'sys-arr-' + Date.now(),
+            sender: 'system',
+            text: '🎉 ឡានសេវាបានមកដល់ទីតាំងអតិថិជនហើយ!',
+            time: getTimeStr()
+          });
+          state.chat.unreadForCustomer += 1;
+          stopTruckSimulation();
+          saveAndBroadcast();
+          showToast('🎉 ឡានបានមកដល់ទីតាំងអតិថិជនហើយ!');
+          return;
+        }
+
+        state.truck.lat = Number((state.truck.lat + dLat * 0.018).toFixed(6));
+        state.truck.lng = Number((state.truck.lng + dLng * 0.018).toFixed(6));
+        if (tick % 8 === 0) {
+          state.truck.speedKmh = Math.round(38 + Math.random() * 14);
+        }
+        saveAndBroadcast(tick % 5 === 0);
+      }, 120);
+    }
+
+    function stopTruckSimulation() {
+      if (simTimer) { clearInterval(simTimer); simTimer = null; }
+    }
+
+    function toggleRealDriverGPS() {
+      const btn = document.getElementById('btnRealGPS');
+      if (driverWatchId !== null) {
+        navigator.geolocation.clearWatch(driverWatchId);
+        driverWatchId = null;
+        btn.textContent = '📡 ប្រើ GPS ពិត';
+        showToast('បានបិទ Real GPS');
+        return;
+      }
+      if (!navigator.geolocation) return showToast('⚠️ ទូរស័ព្ទមិនគាំទ្រ GPS');
+      stopTruckSimulation();
+      state.truck.status = 'enroute';
+      btn.textContent = '⏹️ បញ្ឈប់ GPS';
+      showToast('📡 កំពុងផ្សាយទីតាំង GPS ពិត...');
+      driverWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          state.truck.lat = Number(pos.coords.latitude.toFixed(6));
+          state.truck.lng = Number(pos.coords.longitude.toFixed(6));
+          state.truck.speedKmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 35;
+          saveAndBroadcast();
+        },
+        () => showToast('⚠️ មិនអាចចាប់ GPS បានទេ'),
+        { enableHighAccuracy: true }
+      );
+    }
+
+    function resetDemo() {
+      stopTruckSimulation();
+      state = createDefaultState();
+      saveAndBroadcast();
+      fitBothMarkers();
+      showToast('🔄 បានកំណត់ Demo ឡើងវិញ');
+    }
+
+    // =========================================================
+    // 6. RENDER UI
+    // =========================================================
+    function setBadge(id, count) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (count > 0) {
+        el.textContent = count > 9 ? '9+' : count;
+        el.classList.add('show');
+      } else {
+        el.classList.remove('show');
+      }
+    }
+
+    function renderUI() {
+      const dist = calcDistanceKm(state.truck.lat, state.truck.lng, state.customer.lat, state.customer.lng);
+      const eta = Math.max(1, Math.round((dist / 35) * 60));
+
+      document.getElementById('custCoordsText').textContent = `${state.customer.lat.toFixed(5)}, ${state.customer.lng.toFixed(5)}`;
+      document.getElementById('truckCoordsText').textContent = `${state.truck.lat.toFixed(5)}, ${state.truck.lng.toFixed(5)}`;
+      document.getElementById('srvTow').classList.toggle('selected', state.customer.service === 'tow');
+      document.getElementById('srvCrane').classList.toggle('selected', state.customer.service === 'crane');
+
+      // Badges (Unread chat + new job alert)
+      const custUnread = state.chat.unreadForCustomer || 0;
+      const drvUnread = state.chat.unreadForDriver || 0;
+      const currentUnread = currentRole === 'customer' ? custUnread : drvUnread;
+
+      setBadge('chatFabBadge', currentUnread);
+      setBadge('custTabBadge', currentRole === 'driver' ? custUnread : 0);
+      setBadge('driverTabBadge', currentRole === 'customer' ? (drvUnread + (state.customer.active && state.truck.status === 'idle' && drvUnread === 0 ? 1 : 0)) : 0);
+      setBadge('custChatBtnBadge', custUnread);
+      setBadge('drvIdleChatBadge', drvUnread);
+      setBadge('drvActiveChatBadge', drvUnread);
+
+      // Floating ETA Banner
+      const floatEtaBox = document.getElementById('floatingEta');
+      if (state.customer.active) {
+        floatEtaBox.classList.remove('hidden');
+        document.getElementById('floatDist').textContent = dist.toFixed(2) + ' km';
+        document.getElementById('floatEta').textContent = state.truck.status === 'arrived' ? 'មកដល់ហើយ!' : `${eta} នាទី`;
+        document.getElementById('floatStatusIcon').textContent = state.truck.status === 'arrived' ? '🎉' : '🚚';
+      } else {
+        floatEtaBox.classList.add('hidden');
+      }
+
+      // Customer Tracking Box + Stepper (No Price)
+      const trackBox = document.getElementById('custTrackingBox');
+      const btnPing = document.getElementById('btnPing');
+      const s1 = document.getElementById('step1');
+      const s2 = document.getElementById('step2');
+      const s3 = document.getElementById('step3');
+
+      if (state.customer.active) {
+        trackBox.classList.remove('hidden');
+        btnPing.textContent = '🔄 អាប់ដេតទីតាំង';
+        document.getElementById('custDist').textContent = dist.toFixed(2) + ' km';
+        document.getElementById('custEta').textContent = state.truck.status === 'arrived' ? '0 min' : eta + ' min';
+        document.getElementById('custSpeed').textContent = state.truck.speedKmh + ' km/h';
+
+        s1.className = 'step done';
+        s2.className = 'step';
+        s3.className = 'step';
+
+        if (state.truck.status === 'idle') {
+          s2.className = 'step current';
+          document.getElementById('custStatusTitle').textContent = '⏳ បានផ្ញើទីតាំងទៅក្រុមហ៊ុនហើយ!';
+          document.getElementById('custStatusSub').textContent = 'ចុចផ្ទាំង 🚚 តៃកុងឡាន ដើម្បីចុចចេញដំណើរ ឬឆាត';
+        } else if (state.truck.status === 'enroute') {
+          s2.className = 'step done';
+          s3.className = 'step current';
+          document.getElementById('custStatusTitle').textContent = '🚚 ឡានកំពុងធ្វើដំណើរមករកអ្នក!';
+          document.getElementById('custStatusSub').textContent = `ល្បឿន ${state.truck.speedKmh} km/h — កំពុងតាមដានផ្ទាល់លើ OSM`;
+        } else {
+          s2.className = 'step done';
+          s3.className = 'step done';
+          document.getElementById('custStatusTitle').textContent = '🎉 ឡានបានមកដល់ទីតាំងអ្នកហើយ!';
+          document.getElementById('custStatusSub').textContent = 'សូមទាក់ទង ឬឆាតជាមួយតៃកុងឡាននៅទីតាំងអ្នក';
+        }
+      } else {
+        trackBox.classList.add('hidden');
+        btnPing.textContent = '🆘 ហៅឡាន (Ping)';
+      }
+
+      // Driver View
+      const noJob = document.getElementById('noJobBox');
+      const activeJob = document.getElementById('activeJobBox');
+      const pill = document.getElementById('driverStatusPill');
+      pill.textContent = state.truck.status.toUpperCase();
+      pill.className = 'status-pill ' + (state.truck.status !== 'idle' ? state.truck.status : '');
+
+      if (state.customer.active) {
+        noJob.classList.add('hidden');
+        activeJob.classList.remove('hidden');
+        const srvLabel = state.customer.service === 'crane' ? '🏗️ ឡានស្ទូច (Crane)' : '🚗 ឡានអូស (Tow Truck)';
+        const cleanTel = state.customer.phone.replace(/\s+/g, '');
+        document.getElementById('callCustLink').href = `tel:${cleanTel}`;
+        document.getElementById('jobDetails').innerHTML = `
+          <div><strong>សេវា:</strong> ${srvLabel}</div>
+          <div><strong>ទូរស័ព្ទ:</strong> <a href="tel:${cleanTel}">${escapeHtml(state.customer.phone)}</a></div>
+          <div><strong>បញ្ហា:</strong> ${escapeHtml(state.customer.note)}</div>
+        `;
+        document.getElementById('drvDist').textContent = dist.toFixed(2) + ' km';
+        document.getElementById('drvEta').textContent = state.truck.status === 'arrived' ? 'Arrived' : eta + ' min';
+        document.getElementById('drvSpeed').textContent = state.truck.speedKmh + ' km/h';
+      } else {
+        noJob.classList.remove('hidden');
+        activeJob.classList.add('hidden');
+      }
+    }
+
+    // Boot
+    loadSavedState();
+    initOSMMap();
+    renderUI();
+  </script>
+</body>
+</html>
